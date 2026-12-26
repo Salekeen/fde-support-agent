@@ -38,7 +38,7 @@ BREAKER_FAILS = int(_env("BREAKER_FAILS", "3"))      # consecutive failures befo
 BREAKER_COOLDOWN_S = float(_env("BREAKER_COOLDOWN_S", "30"))
 
 # --- money -----------------------------------------------------------------
-AUTO_REFUND_LIMIT_BDT = int(_env("AUTO_REFUND_LIMIT_BDT", "20000"))
+AUTO_REFUND_LIMIT_BDT = int(_env("AUTO_REFUND_LIMIT_BDT", "2000"))
 PAYMENT_TIMEOUT_S = float(_env("PAYMENT_TIMEOUT_S", "15"))
 REFUND_LEASE_S = int(_env("REFUND_LEASE_S", "60"))    # must be longer than one payment attempt
 REFUND_MAX_ATTEMPTS = int(_env("REFUND_MAX_ATTEMPTS", "10"))
