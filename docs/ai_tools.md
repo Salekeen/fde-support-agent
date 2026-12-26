@@ -1,0 +1,21 @@
+# AI tools used, and where they were wrong
+
+**Tool:** Claude Code (Anthropic), used for most of the code, the tests and first drafts of the documents. I directed the design decisions, reviewed the output and ran everything.
+
+**Runtime model:** Google Gemini (`gemini-3.5-flash-lite`, fallback `gemini-3.1-flash-lite`).
+
+## Where the tool was wrong, and how it was caught
+
+| What went wrong | How it was caught | Fix |
+|---|---|---|
+| It configured `gemini-2.5-flash-lite` from memory. That model is closed to new API keys. | The first full evaluation: every message was answered by the fallback rules and 24 of 47 cases failed. The audit log showed a 404 from Google. | Listed the models the key can use, switched, and took prices from Google's pricing page instead of memory. |
+| The first evaluation checks were too loose. A Banglish question answered in English, with the whole policy instead of the customer's case, counted as a pass; so did a delivery question answered without the delivery time. | Reading the actual replies after a 47 of 47 result that looked too clean. | Tightened the prompt and added checks for language and for the specific fact. |
+| It first reported the incident total as BDT 16,410. | Recomputing from the log with a script before writing the postmortem: BDT 16,510. | Corrected everywhere. |
+| A shell command to test models returned an empty 404 for a model that works. | The same model answered when called from the service. The shell had mangled the URL. | Fixed the quoting; not a service bug. |
+| A model that confidently returns a wrong intent can open an approval request on the customer's own order from an unrelated message. | Failure case F04 in the evaluation. | Not fixed: a human still has to approve before money moves, and it is listed under known limits. |
+
+## What I checked by hand rather than trusting
+
+- The incident log, line by line for the two patterns (timeout then retry; message given to a second worker).
+- That "no double refund" is asserted by asking the payment provider, not by reading our own database or the reply text.
+- Every reply to the 12 sample messages.
