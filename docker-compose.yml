@@ -28,5 +28,18 @@ services:
       timeout: 3s
       retries: 30
 
+  tools:               # runs the evaluation and the load test against the stack: docker compose run --rm tools -m evals.run_eval
+    build: .
+    profiles: [ "tools" ]
+    entrypoint: [ "python" ]
+    working_dir: /work
+    volumes: [ ".:/work" ]
+    environment:
+      BASE_URL: http://app:8000
+      PAYMENTS_URL: http://payments:9000
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-dev-admin}
+      DATA_DIR: /work/data
+      EVAL_PACE_S: ${EVAL_PACE_S:-0}
+
 volumes:
   pgdata:
