@@ -1,0 +1,29 @@
+name: rollback
+
+# Manual: Actions -> rollback -> Run workflow. Leave the field empty to return to the release
+# that was live before the current one, or give a commit's short SHA to go to that release.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Short SHA to roll back to (empty = previous release)"
+        required: false
+
+jobs:
+  rollback:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Roll back
+        env:
+          HOST: ${{ secrets.DEPLOY_HOST }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          RELEASE: ${{ inputs.release }}
+          IMAGE: ghcr.io/${{ github.repository }}
+        run: |
+          IMAGE="${IMAGE,,}"
+          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
+          SSH="ssh -i key -o StrictHostKeyChecking=accept-new ec2-user@$HOST"
+          echo "${{ secrets.GITHUB_TOKEN }}" | $SSH "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
+          if [ -n "$RELEASE" ]; then $SSH "cd /opt/agent && ./rollback.sh '$IMAGE:$RELEASE'"; else $SSH "cd /opt/agent && ./rollback.sh"; fi
+          $SSH "curl -fsS localhost:80 -o /dev/null -w '%{http_code}\n' || true; cat /opt/agent/.release"
