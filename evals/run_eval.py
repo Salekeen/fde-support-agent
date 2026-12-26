@@ -51,7 +51,9 @@ def new_phone():
     return "+88015" + "".join(random.choice("0123456789") for _ in range(8))
 
 
-_order_no = [7000 + random.randrange(0, 2000) * 1]
+# Six digits from a wide random start: the evaluation, load test and crash test each run as their own
+# process against the same database, and their order numbers must not collide.
+_order_no = [100000 + random.randrange(0, 790000)]
 
 
 def new_order_id():

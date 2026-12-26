@@ -15,7 +15,7 @@ I pushed a deliberately unsafe change to `main`: the automatic refund limit rais
 | Live release before the push | `162db80` |
 | Live release after the push | `162db80` (unchanged) |
 
-The change was then reverted in the next commit, which passed and deployed.
+The change was then reverted. The first pipeline run after the revert failed for an unrelated reason (a flaw in the crash test's own bookkeeping, described in `docs/ai_tools.md`); with that fixed, the next run passed and deployed.
 
 ## 2. An unhealthy release is rolled back automatically
 

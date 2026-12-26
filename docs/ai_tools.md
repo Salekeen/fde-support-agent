@@ -15,6 +15,7 @@
 | The first CI pipeline pushed the image to GitHub's container registry and the push was denied, so the first deploy job failed. | The first pipeline run. | Removed the registry: the pipeline copies the image to the server over SSH. Then ran a real rollback and roll-forward on the live server to prove that path. |
 | The architecture diagram was written as Mermaid, which printed as raw code in the PDF. | Opening the rendered PDF instead of trusting the page count. | Replaced with an SVG file that renders the same everywhere. |
 | Its first out-of-order rule dropped every late older message, including a genuine request about a different order. | Reviewing the system against each line of the assignment. | A late message is now dropped only if a newer one about the same order was handled (case D04). |
+| The crash test failed once in CI although every order was paid exactly once. Its random test order numbers had collided with an unrelated order waiting for approval. | The pipeline run after the release-gate demonstration. | Order numbers for tests now come from a much larger range, and the check also matches on brand. |
 | A model that confidently returns a wrong intent can open an approval request on the customer's own order from an unrelated message. | Failure case F04 in the evaluation. | Not fixed: a human still has to approve before money moves. It runs as known-gap case K03 in every evaluation. |
 
 ## What I checked by hand rather than trusting

@@ -51,8 +51,8 @@ def verify():
     deadline, problems = time.monotonic() + 420, []
     while time.monotonic() < deadline:
         pending = httpx.get(f"{BASE}/admin/pending", headers={"X-Token": ADMIN}, timeout=10).json()
-        mine = [r for r in pending["refunds"] if r["order_id"] in s["orders"]]
-        unanswered = [e for e in pending["unanswered_events"] if e["event_id"] in s["events"]]
+        mine = [r for r in pending["refunds"] if r["tenant"] == "greenleaf" and r["order_id"] in s["orders"]]
+        unanswered = [e for e in pending["unanswered_events"] if e["tenant"] == "greenleaf" and e["event_id"] in s["events"]]
         if not mine and not unanswered:
             break
         time.sleep(2)
