@@ -1,7 +1,7 @@
 name: ci
 
 # Every push: build the stack, run the evaluation and the load test against it.
-# Main only, and only if those pass: publish the image and deploy it. A release that fails the
+# Main only, and only if those pass: build the image, copy it to the server and deploy it. A release that fails the
 # evaluation is never built into a deployable image; one that fails its health check is rolled back.
 
 on:
@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  IMAGE: ghcr.io/${{ github.repository }}
+  IMAGE: fde-support-agent
 
 jobs:
   evaluate:
@@ -59,35 +59,26 @@ jobs:
     timeout-minutes: 20
     permissions:
       contents: read
-      packages: write
+    env:
+      HOST: ${{ secrets.DEPLOY_HOST }}
+      SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build and publish the image
+      - name: Build the image
+        run: docker build --build-arg RELEASE="${GITHUB_SHA::7}" -t "$IMAGE:${GITHUB_SHA::7}" .
+
+      - name: Copy the image and the production config to the server
         run: |
-          IMAGE="${IMAGE,,}"
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          docker build --build-arg RELEASE="${GITHUB_SHA::7}" -t "$IMAGE:${GITHUB_SHA::7}" -t "$IMAGE:latest" .
-          docker push -q "$IMAGE:${GITHUB_SHA::7}"
-          docker push -q "$IMAGE:latest"
+          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
+          docker save "$IMAGE:${GITHUB_SHA::7}" | gzip | ssh -i key -o StrictHostKeyChecking=accept-new "ec2-user@$HOST" "gunzip | docker load"
+          scp -i key infra/docker-compose.prod.yml infra/Caddyfile infra/deploy.sh infra/rollback.sh "ec2-user@$HOST:/opt/agent/"
+          scp -i key vendor/mock_payments.py "ec2-user@$HOST:/opt/agent/vendor/"
 
       - name: Deploy, with automatic rollback if the new release is unhealthy
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-        run: |
-          IMAGE="${IMAGE,,}"
-          install -m 600 /dev/null key && printf '%s\n' "$SSH_KEY" > key
-          SSH="ssh -i key -o StrictHostKeyChecking=accept-new ec2-user@$HOST"
-          scp -i key -o StrictHostKeyChecking=accept-new infra/docker-compose.prod.yml infra/Caddyfile infra/deploy.sh infra/rollback.sh "ec2-user@$HOST:/opt/agent/"
-          scp -i key vendor/mock_payments.py "ec2-user@$HOST:/opt/agent/vendor/"
-          echo "${{ secrets.GITHUB_TOKEN }}" | $SSH "docker login ghcr.io -u '${{ github.actor }}' --password-stdin"
-          $SSH "cd /opt/agent && ./deploy.sh '$IMAGE:${GITHUB_SHA::7}' '${GITHUB_SHA::7}'"
+        run: ssh -i key "ec2-user@$HOST" "cd /opt/agent && ./deploy.sh '$IMAGE:${GITHUB_SHA::7}' '${GITHUB_SHA::7}'"
 
       - name: Check the live URL
-        env:
-          HOST: ${{ secrets.DEPLOY_HOST }}
-          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
         run: |
           NAME="$(echo "$HOST" | tr . -).sslip.io"
           for i in $(seq 1 20); do
@@ -95,5 +86,9 @@ jobs:
             sleep 5
           done
           echo "Live URL is not serving the new release; rolling back"
-          ssh -i key ec2-user@$HOST "cd /opt/agent && ./rollback.sh"
+          ssh -i key "ec2-user@$HOST" "cd /opt/agent && ./rollback.sh"
           exit 1
+
+      - name: Keep the five newest images on the server for rollback
+        if: success()
+        run: ssh -i key "ec2-user@$HOST" "docker images '$IMAGE' --format '{{.Tag}}' | tail -n +6 | xargs -r -I{} docker rmi '$IMAGE:{}' || true"
