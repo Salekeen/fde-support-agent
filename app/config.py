@@ -25,12 +25,12 @@ DATA_DIR = _env("DATA_DIR", "/srv/data")
 GEMINI_API_KEY = _env("GEMINI_API_KEY")
 GEMINI_BASE = _env("GEMINI_BASE", "https://generativelanguage.googleapis.com/v1beta")
 # Tried in order. After the last one fails we fall back to keyword rules.
-LLM_MODELS = [m.strip() for m in _env("LLM_MODELS", "gemini-2.5-flash-lite,gemini-2.5-flash").split(",") if m.strip()]
+LLM_MODELS = [m.strip() for m in _env("LLM_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",") if m.strip()]
 LLM_CALL_TIMEOUT_S = float(_env("LLM_CALL_TIMEOUT_S", "8"))
 LLM_TOTAL_BUDGET_S = float(_env("LLM_TOTAL_BUDGET_S", "14"))
 # USD per 1M tokens, "model=in/out". Used only to report cost.
-LLM_PRICES = {k: tuple(float(x) for x in v.split("/")) for k, v in _pairs(_env("LLM_PRICES")).items()}
-LLM_DEFAULT_PRICE = tuple(float(x) for x in _env("LLM_DEFAULT_PRICE", "0.10/0.40").split("/"))
+LLM_PRICES = {k: tuple(float(x) for x in v.split("/")) for k, v in _pairs(_env("LLM_PRICES", "gemini-3.5-flash-lite=0.30/2.50,gemini-3.1-flash-lite=0.25/1.50")).items()}
+LLM_DEFAULT_PRICE = tuple(float(x) for x in _env("LLM_DEFAULT_PRICE", "0.75/3.75").split("/"))
 BREAKER_FAILS = int(_env("BREAKER_FAILS", "3"))      # consecutive failures before we stop trying a model
 BREAKER_COOLDOWN_S = float(_env("BREAKER_COOLDOWN_S", "30"))
 
