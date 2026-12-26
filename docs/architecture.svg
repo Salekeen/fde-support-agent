@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1030 322" font-family="Helvetica, Arial, sans-serif" role="img" aria-label="Architecture: channels to ingest service to queue to agent workers; Postgres at the centre; refund workers to the payment provider">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#445"/></marker></defs>
+<rect width="1030" height="322" fill="#ffffff"/>
+<polyline points="190,46 225,46" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="395,46 430,46" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="600,46 635,46" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="805,46 840,46" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="310,72 310,135" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="720,72 720,104 560,104 560,135" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="600,161 635,161" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="805,161 840,161" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="225,161 190,161" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="105,135 105,72" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="190,276 225,276" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="310,250 310,187" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="515,187 515,250" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)"/>
+<polyline points="515,72 515,96 618,96 618,276 635,276" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<polyline points="635,290 600,290" fill="none" stroke="#445" stroke-width="1.4" marker-end="url(#a)" stroke-dasharray="5 4"/>
+<rect x="20" y="20" width="170" height="52" rx="6" fill="#eef2f7" stroke="#667" stroke-width="1"/>
+<text x="105.0" y="42" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Messaging channels</text>
+<text x="105.0" y="60" text-anchor="middle" font-size="10.5" fill="#333">customers write here</text>
+<rect x="225" y="20" width="170" height="52" rx="6" fill="#e6f0ff" stroke="#667" stroke-width="1"/>
+<text x="310.0" y="42" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Ingest service</text>
+<text x="310.0" y="60" text-anchor="middle" font-size="10.5" fill="#333">signed webhook per brand</text>
+<rect x="430" y="20" width="170" height="52" rx="6" fill="#fff4dc" stroke="#667" stroke-width="1"/>
+<text x="515.0" y="42" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">SQS FIFO queue</text>
+<text x="515.0" y="60" text-anchor="middle" font-size="10.5" fill="#333">group = brand + customer</text>
+<rect x="635" y="20" width="170" height="52" rx="6" fill="#e6f0ff" stroke="#667" stroke-width="1"/>
+<text x="720.0" y="42" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Agent workers</text>
+<text x="720.0" y="60" text-anchor="middle" font-size="10.5" fill="#333">autoscaled; code decides</text>
+<rect x="840" y="20" width="170" height="52" rx="6" fill="#f1e9fb" stroke="#667" stroke-width="1"/>
+<text x="925.0" y="42" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Model router</text>
+<text x="925.0" y="60" text-anchor="middle" font-size="10.5" fill="#333">small model, 2nd provider, rules</text>
+<rect x="20" y="135" width="170" height="52" rx="6" fill="#e6f0ff" stroke="#667" stroke-width="1"/>
+<text x="105.0" y="157" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Outbox sender</text>
+<text x="105.0" y="175" text-anchor="middle" font-size="10.5" fill="#333">replies and follow-ups</text>
+<rect x="225" y="135" width="375" height="52" rx="6" fill="#e5f5e8" stroke="#667" stroke-width="1"/>
+<text x="412.5" y="157" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Postgres, row-level security per brand</text>
+<text x="412.5" y="175" text-anchor="middle" font-size="10.5" fill="#333">events · orders · policies · refunds (one per order) · audit</text>
+<rect x="635" y="135" width="170" height="52" rx="6" fill="#e6f0ff" stroke="#667" stroke-width="1"/>
+<text x="720.0" y="157" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Refund workers</text>
+<text x="720.0" y="175" text-anchor="middle" font-size="10.5" fill="#333">lease, ask first, same key</text>
+<rect x="840" y="135" width="170" height="52" rx="6" fill="#eef2f7" stroke="#667" stroke-width="1"/>
+<text x="925.0" y="157" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Payment provider</text>
+<text x="925.0" y="175" text-anchor="middle" font-size="10.5" fill="#333">slow, failing, rate-limited</text>
+<rect x="20" y="250" width="170" height="52" rx="6" fill="#eef2f7" stroke="#667" stroke-width="1"/>
+<text x="105.0" y="272" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Approvers, brand admins</text>
+<text x="105.0" y="290" text-anchor="middle" font-size="10.5" fill="#333">one login each</text>
+<rect x="225" y="250" width="170" height="52" rx="6" fill="#e6f0ff" stroke="#667" stroke-width="1"/>
+<text x="310.0" y="272" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Approvals, policies, audit</text>
+<text x="310.0" y="290" text-anchor="middle" font-size="10.5" fill="#333">per-brand access</text>
+<rect x="430" y="250" width="170" height="52" rx="6" fill="#fff4dc" stroke="#667" stroke-width="1"/>
+<text x="515.0" y="272" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Metrics and alerts</text>
+<text x="515.0" y="290" text-anchor="middle" font-size="10.5" fill="#333">daily reconciliation</text>
+<rect x="635" y="250" width="170" height="52" rx="6" fill="#fdeaea" stroke="#667" stroke-width="1"/>
+<text x="720.0" y="272" text-anchor="middle" font-size="13" font-weight="bold" fill="#111">Dead-letter queue</text>
+<text x="720.0" y="290" text-anchor="middle" font-size="10.5" fill="#333">pages a person</text>
+<text x="1010" y="314" text-anchor="end" font-size="10" fill="#555">Solid: normal flow. Dashed: a message that fails five times.</text>
+</svg>

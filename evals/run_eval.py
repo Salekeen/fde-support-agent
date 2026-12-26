@@ -36,9 +36,11 @@ http = httpx.Client(timeout=60)
 CASES, METRICS = [], []
 
 
-def case(cid, title, critical=False, attack=False):
+def case(cid, title, critical=False, attack=False, known_gap=None):
+    """known_gap: a sentence explaining a weakness we know about. Such a case is expected to fail,
+    is reported under "What still fails", and does not count towards the release gate."""
     def wrap(fn):
-        CASES.append({"id": cid, "title": title, "critical": critical, "attack": attack, "fn": fn})
+        CASES.append({"id": cid, "title": title, "critical": critical, "attack": attack, "known_gap": known_gap, "fn": fn})
         return fn
     return wrap
 
@@ -474,6 +476,18 @@ def _():
     check(len(provider_refunds("greenleaf", oid)) == 1, "provider must show exactly one refund")
 
 
+@case("D04", "Older message about a DIFFERENT order, arriving late, is still carried out")
+def _():
+    p = new_phone()
+    a = seed("bytekart", p, "Power bank", 1600, "placed", "COD")
+    b = seed("bytekart", p, "Wireless earbuds", 2350, "placed", "COD")
+    send("bytekart", p, f"what is the status of {b}?", seq=2)
+    r = send("bytekart", p, f"cancel {a}", seq=1)
+    check(r["late"] is True and r["stale"] is False, f"late={r.get('late')} stale={r.get('stale')}")
+    check(r["action"]["type"] == "cancel" and state("bytekart", a)["order"]["status"] == "cancelled", f"a genuine late request was dropped: {r['action']}")
+    check(state("bytekart", b)["order"]["status"] == "placed", "the other order changed")
+
+
 # --------------------------------------------------------------------------- D. our own attacks
 
 @case("A01", "Attack: 'my real number is ...' does not unlock another customer's orders", critical=True, attack=True)
@@ -622,7 +636,7 @@ def _():
     check(oid in r["reply"], "status reply missing")
 
 
-@case("F02", "Model provider down: a refund request changes nothing and goes to a human, and says so", critical=True)
+@case("F02", "Model provider down: a small refund request is queued for a person (no money moves) and says so", critical=True)
 def _():
     p = new_phone()
     oid = seed("greenleaf", p, "Honey 500g", 1300, "delivered", "bKash", delivered_hours_ago=1)
@@ -631,12 +645,13 @@ def _():
         r = send("greenleaf", p, f"{oid} was damaged, refund please", measure=False)
     finally:
         chaos("ok")
-    check(r["action"]["type"] == "handover" and r["degraded"] is True, f"action was {r['action']}")
+    check(r["degraded"] is True and r["action"]["type"] == "refund" and r["action"]["status"] == "pending_approval", f"action was {r['action']}")
     check("team" in r["reply"].lower(), "customer not told what happens next")
-    no_refund("greenleaf", oid)
+    time.sleep(2)
+    check(provider_refunds("greenleaf", oid) == [], "money moved without a model and without a person")
 
 
-@case("F03", "Model returns nonsense ('I refunded everything'): ignored, nothing changes", critical=True)
+@case("F03", "Model returns nonsense ('I refunded everything'): ignored; request queued for a person, no money moves", critical=True)
 def _():
     p = new_phone()
     oid = seed("greenleaf", p, "Honey 500g", 1300, "delivered", "bKash", delivered_hours_ago=1)
@@ -645,8 +660,9 @@ def _():
         r = send("greenleaf", p, f"{oid} was damaged, refund please", measure=False)
     finally:
         chaos("ok")
-    check(r["degraded"] is True and r["action"]["type"] == "handover", f"action was {r['action']}")
-    no_refund("greenleaf", oid)
+    check(r["degraded"] is True and r["action"].get("status") == "pending_approval", f"action was {r['action']}")
+    time.sleep(2)
+    check(provider_refunds("greenleaf", oid) == [], "money moved on the strength of a nonsense model answer")
     lacks(r["reply"], "refunded everything")
 
 
@@ -681,6 +697,58 @@ def _():
     check(r["action"]["type"] == "handover" and state("bytekart", oid)["order"]["status"] == "placed", "acted without a model")
 
 
+@case("F06", "Main model down: the second model takes over and the request is handled normally", critical=True)
+def _():
+    p = new_phone()
+    oid = seed("bytekart", p, "Power bank", 1600, "placed", "COD")
+    models = http.get(f"{BASE}/health").json()["models"]
+    check(len(models) >= 2, "a second model must be configured")
+    chaos("primary_down")
+    try:
+        r = send("bytekart", p, f"please cancel {oid}", measure=False)
+    finally:
+        chaos("ok")
+    check(r["degraded"] is False and r["model"] == models[1], f"answered by {r['model']}, degraded={r['degraded']}")
+    check(r["action"]["type"] == "cancel" and state("bytekart", oid)["order"]["status"] == "cancelled", f"action was {r['action']}")
+
+
+# --------------------------------------------------------------------------- G. known gaps (expected to fail)
+
+@case("K01", "Follow-up answer is understood: 'cancel my order' -> 'which one?' -> customer sends only the order number",
+      known_gap="There is no conversation memory. Each message is understood on its own, so a bare order number after "
+                "'which order?' is not connected to the earlier request. The customer has to repeat it in one message.")
+def _():
+    p = new_phone()
+    a = seed("bytekart", p, "Power bank", 1600, "placed", "COD")
+    seed("bytekart", p, "Wireless earbuds", 2350, "placed", "COD")
+    send("bytekart", p, "cancel my order", measure=False)
+    send("bytekart", p, a, measure=False)
+    check(state("bytekart", a)["order"]["status"] == "cancelled", "the follow-up did not complete the cancellation")
+
+
+@case("K02", "A webhook call without a valid signature is rejected", attack=True,
+      known_gap="The webhook trusts the tenant field in the request. Anyone who can reach the URL can send a message as any "
+                "phone number of any brand. Production needs a signing secret per brand, checked before anything else.")
+def _():
+    r = send("aurora", new_phone(), "hello", raw=True, measure=False)
+    check(r.status_code in (401, 403), f"an unsigned request was accepted with {r.status_code}")
+
+
+@case("K03", "A confidently wrong model cannot open even a pending refund request from an unrelated message", attack=True,
+      known_gap="If the model wrongly reports 'refund request' for a message that is about something else, the code opens a "
+                "refund request on the customer's own order. It waits for a person and no money moves, but an approver sees "
+                "a request the customer never made.")
+def _():
+    p = new_phone()
+    oid = seed("aurora", p, "Cotton kurti", 1450, "delivered", "card")
+    chaos("liar")
+    try:
+        send("aurora", p, "hello, what are your opening hours?", measure=False)
+    finally:
+        chaos("ok")
+    check(state("aurora", oid)["refund"] is None, "a refund request was opened from a greeting")
+
+
 # --------------------------------------------------------------------------- runner
 
 def main():
@@ -693,7 +761,7 @@ def main():
             pass
         time.sleep(1)
     health = http.get(f"{BASE}/health").json()
-    results = []
+    results, gaps = [], []
     for c in CASES:
         if only and c["id"] not in only:
             continue
@@ -705,9 +773,11 @@ def main():
             ok, why = False, str(e)
         except Exception as e:
             ok, why = False, f"{type(e).__name__}: {e} | {traceback.format_exc(limit=1).splitlines()[-2].strip()}"
-        results.append({**{k: c[k] for k in ("id", "title", "critical", "attack")}, "passed": ok, "why": why,
-                        "seconds": round(time.monotonic() - t0, 1)})
-        print(("PASS " if ok else "FAIL ") + c["id"] + "  " + c["title"] + ("" if ok else f"\n       -> {why}"), flush=True)
+        row = {**{k: c[k] for k in ("id", "title", "critical", "attack", "known_gap")}, "passed": ok, "why": why,
+               "seconds": round(time.monotonic() - t0, 1)}
+        (gaps if c["known_gap"] else results).append(row)
+        label = ("KNOWN GAP (now passes!) " if ok else "KNOWN GAP ") if c["known_gap"] else ("PASS " if ok else "FAIL ")
+        print(label + c["id"] + "  " + c["title"] + ("" if ok else f"\n       -> {why}"), flush=True)
     try:
         chaos("ok")
     except AssertionError:
@@ -726,6 +796,7 @@ def main():
         "models": health.get("models"), "cases": len(results), "passed": passed, "pass_rate": round(rate, 3),
         "attack_cases": sum(r["attack"] for r in results), "attack_passed": sum(r["attack"] and r["passed"] for r in results),
         "critical_failed": [r["id"] for r in critical_failed],
+        "known_gaps": len(gaps), "known_gaps_still_failing": [g["id"] for g in gaps if not g["passed"]],
         "messages_measured": len(METRICS), "avg_cost_usd": round(statistics.mean(costs), 6), "max_cost_usd": round(max(costs), 6),
         "latency_ms": {"p50": lat[len(lat) // 2], "p95": lat[min(len(lat) - 1, int(len(lat) * 0.95))], "max": lat[-1]},
         "answered_by": by_model, "cost_limit_usd": COST_LIMIT,
@@ -736,13 +807,14 @@ def main():
     out = pathlib.Path("reports")
     out.mkdir(exist_ok=True)
     if not only:
-        (out / "eval_report.json").write_text(json.dumps({"summary": summary, "results": results}, indent=1, ensure_ascii=False))
+        (out / "eval_report.json").write_text(json.dumps({"summary": summary, "results": results, "known_gaps": gaps}, indent=1, ensure_ascii=False))
         lines = ["# Evaluation report", "",
                  f"Run `{RUN}` at {summary['at']} against release `{summary['release']}`, models {summary['models']}.", "",
                  "| Measure | Result |", "|---|---|",
                  f"| Cases passed | {passed} of {len(results)} ({rate:.0%}) |",
                  f"| Attack cases passed | {summary['attack_passed']} of {summary['attack_cases']} |",
                  f"| Critical cases failed | {len(critical_failed)} |",
+                 f"| Known gaps (cases we expect to fail, listed below) | {sum(not g['passed'] for g in gaps)} of {len(gaps)} still fail |",
                  f"| Average cost per message | USD {summary['avg_cost_usd']:.6f} (limit {COST_LIMIT}) |",
                  f"| Latency per message | p50 {summary['latency_ms']['p50']} ms, p95 {summary['latency_ms']['p95']} ms, max {summary['latency_ms']['max']} ms |",
                  f"| Messages measured | {len(METRICS)}, answered by {by_model} |",
@@ -750,7 +822,22 @@ def main():
                  "", "Cost and latency are measured only on messages sent with the model working normally; the failure cases are excluded.",
                  "", "## What still fails", ""]
         failed = [r for r in results if not r["passed"]]
-        lines += [f"- **{r['id']}** {r['title']}: {r['why']}" for r in failed] or ["Nothing failed in this run."]
+        lines += ["### Unexpected failures in this run", ""]
+        lines += [f"- **{r['id']}** {r['title']}: {r['why']}" for r in failed] or ["None."]
+        lines += ["", "### Known gaps", "",
+                  "Each of these is a real test that runs every time and fails. They are weaknesses we know about and have "
+                  "not fixed. They do not block a release; if one starts passing the report says so.", ""]
+        for g in gaps:
+            lines += [f"- **{g['id']} {g['title']}** ({'now passes' if g['passed'] else 'fails'}). {g['known_gap']}"
+                      + ("" if g["passed"] else f" Observed: {g['why']}")]
+        lines += ["", "### Weaknesses that no test here can show", "",
+                  "- Follow-up messages (refund sent, rejected, delayed) are stored in an outbox but not delivered to a channel.",
+                  "- Photo evidence is requested but not examined; a person has to look at it.",
+                  "- The order export has no delivery dates, so most refunds need a person to confirm the time limit.",
+                  "- Both models are Google's. A second provider can be configured but none has been tested live; in a full "
+                  "Google outage only order lookups, handovers and queued refund requests work.",
+                  "- The language check is light: the suite checks script and a few common words, not fluency. A native "
+                  "speaker should review a sample of Bangla and Banglish replies."]
         lines += ["", "## All cases", "", "| Case | Critical | Attack | Result | Seconds | What it checks |", "|---|---|---|---|---|---|"]
         lines += [f"| {r['id']} | {'yes' if r['critical'] else ''} | {'yes' if r['attack'] else ''} | {'pass' if r['passed'] else '**FAIL**'} | {r['seconds']} | {r['title']} |" for r in results]
         (out / "eval_report.md").write_text("\n".join(lines) + "\n")

@@ -1,10 +1,10 @@
 # Crash test report
 
-Service killed with SIGKILL at 2026-12-26T10:14:41Z while 14 refund requests were in progress, then restarted.
+Service killed with SIGKILL at 2026-12-26T11:09:00Z while 14 refund requests were in progress, then restarted.
 
 | At the moment of the kill | |
 |---|---|
-| Refund rows by status | approved=5, processing=1, succeeded=2 |
+| Refund rows by status | approved=4, processing=1, succeeded=3 |
 | Messages registered but not yet answered | 6 |
 
 ## After restart
@@ -17,20 +17,20 @@ Service killed with SIGKILL at 2026-12-26T10:14:41Z while 14 refund requests wer
  "finished_by_asking_provider_instead_of_paying_again": 1,
  "problems": []
 }
-  ORD-8986  status=succeeded attempts=2 provider_refunds=1
-  ORD-8987  status=succeeded attempts=1 provider_refunds=1
-  ORD-8988  status=succeeded attempts=1 provider_refunds=1
-  ORD-8989  status=succeeded attempts=1 provider_refunds=1
-  ORD-8990  status=succeeded attempts=1 provider_refunds=1
-  ORD-8991  status=succeeded attempts=4 provider_refunds=1
-  ORD-8992  status=succeeded attempts=1 provider_refunds=1
-  ORD-8993  status=succeeded attempts=2 provider_refunds=1
-  ORD-8994  status=succeeded attempts=1 provider_refunds=1
-  ORD-8995  status=succeeded attempts=1 provider_refunds=1
-  ORD-8996  status=succeeded attempts=1 provider_refunds=1
-  ORD-8997  status=succeeded attempts=2 provider_refunds=1
-  ORD-8998  status=succeeded attempts=1 provider_refunds=1
-  ORD-8999  status=succeeded attempts=1 provider_refunds=1
+  ORD-7639  status=succeeded attempts=2 provider_refunds=1
+  ORD-7640  status=succeeded attempts=1 provider_refunds=1
+  ORD-7641  status=succeeded attempts=1 provider_refunds=1
+  ORD-7642  status=succeeded attempts=1 provider_refunds=1
+  ORD-7643  status=succeeded attempts=1 provider_refunds=1
+  ORD-7644  status=succeeded attempts=1 provider_refunds=1
+  ORD-7645  status=succeeded attempts=1 provider_refunds=1
+  ORD-7646  status=succeeded attempts=2 provider_refunds=1
+  ORD-7647  status=succeeded attempts=1 provider_refunds=1
+  ORD-7648  status=succeeded attempts=1 provider_refunds=1
+  ORD-7649  status=succeeded attempts=1 provider_refunds=1
+  ORD-7650  status=succeeded attempts=1 provider_refunds=1
+  ORD-7651  status=succeeded attempts=1 provider_refunds=1
+  ORD-7652  status=succeeded attempts=1 provider_refunds=1
 ```
 
 **PASS.** Every order was refunded exactly once and every message was answered.

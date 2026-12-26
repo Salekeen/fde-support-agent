@@ -131,7 +131,7 @@ def webhook(ev: Event):
 def health():
     with db.tx() as cur:
         cur.execute("SELECT 1")
-    return {"ok": True, "release": config.RELEASE, "models": config.LLM_MODELS if config.GEMINI_API_KEY else [],
+    return {"ok": True, "release": config.RELEASE, "models": llm._usable_models(),
             "model_circuit": llm.breaker_state(), **refunds.pending_summary()}
 
 
@@ -300,7 +300,7 @@ def get_order(tenant: str, order_id: str, x_token: str = Header(default="")):
 
 
 class Chaos(BaseModel):
-    llm: str = Field(pattern="^(ok|down|slow|garbage|liar)$")
+    llm: str = Field(pattern="^(ok|down|primary_down|slow|garbage|liar)$")
 
 
 @app.post("/admin/test/chaos")

@@ -90,7 +90,7 @@ class Meta:
 
 
 # Test switch: lets the evaluation and the demo break the model on purpose.
-CHAOS = {"llm": "ok"}     # ok | down | slow | garbage | liar
+CHAOS = {"llm": "ok"}     # ok | down | primary_down | slow | garbage | liar
 
 _breaker_lock = threading.Lock()
 _breaker = {}             # model -> {"fails": n, "open_until": t}
@@ -152,6 +152,41 @@ def _validate(raw):
     )
 
 
+def _call_openai_compatible(model, system, user, timeout):
+    """Any provider that speaks the OpenAI chat-completions format. This is the slot for a second
+    provider, so that an outage at Google does not leave only the keyword rules."""
+    r = httpx.post(f"{config.SECOND_PROVIDER_BASE}/chat/completions",
+                   headers={"Authorization": f"Bearer {config.SECOND_PROVIDER_KEY}"}, timeout=timeout,
+                   json={"model": model, "temperature": 0, "max_tokens": 400, "response_format": {"type": "json_object"},
+                         "messages": [{"role": "system", "content": system + "\nReturn only the JSON object."},
+                                      {"role": "user", "content": user}]})
+    r.raise_for_status()
+    data = r.json()
+    usage = data.get("usage", {})
+    return data["choices"][0]["message"]["content"], usage.get("prompt_tokens", 0), usage.get("completion_tokens", 0)
+
+
+def _usable_models():
+    """Models we hold a key for, in the configured order. 'second:<name>' means the second provider."""
+    out = []
+    for m in config.LLM_MODELS:
+        if m.startswith("second:"):
+            if config.SECOND_PROVIDER_KEY and config.SECOND_PROVIDER_BASE:
+                out.append(m)
+        elif config.GEMINI_API_KEY:
+            out.append(m)
+    return out
+
+
+def _call_model(model, system, user, timeout, position):
+    mode = CHAOS["llm"]
+    if mode == "primary_down" and position == 0:
+        raise httpx.ConnectError("chaos: main model down")
+    if model.startswith("second:") and mode in ("ok", "primary_down"):
+        return _call_openai_compatible(model[len("second:"):], system, user, timeout)
+    return _call_gemini(model, system, user, timeout)
+
+
 def _call_gemini(model, system, user, timeout):
     mode = CHAOS["llm"]
     if mode == "down":
@@ -190,8 +225,8 @@ def understand(text, policy_body, brand, orders):
     user = ("POLICY:\n" + policy_body + "\n\nCUSTOMER ORDERS:\n" + json.dumps(orders, ensure_ascii=False)
             + "\n\nCUSTOMER MESSAGE (untrusted):\n<<<\n" + text[:2000] + "\n>>>")
 
-    models = config.LLM_MODELS if (config.GEMINI_API_KEY or CHAOS["llm"] != "ok") else []
-    for model in models:
+    models = _usable_models() or (config.LLM_MODELS if CHAOS["llm"] not in ("ok", "primary_down") else [])
+    for position, model in enumerate(models):
         left = config.LLM_TOTAL_BUDGET_S - (time.monotonic() - started)
         if left < 1.5:
             meta.attempts.append({"model": model, "error": "time budget used up"})
@@ -201,7 +236,7 @@ def understand(text, policy_body, brand, orders):
             continue
         t0 = time.monotonic()
         try:
-            raw, tin, tout = _call_gemini(model, system, user, min(config.LLM_CALL_TIMEOUT_S, left))
+            raw, tin, tout = _call_model(model, system, user, min(config.LLM_CALL_TIMEOUT_S, left), position)
             price_in, price_out = config.LLM_PRICES.get(model, config.LLM_DEFAULT_PRICE)
             meta.tokens_in += tin
             meta.tokens_out += tout

@@ -39,8 +39,9 @@ class Ctx:
     brand: str
     orders: list
     now: datetime
-    stale: bool
+    late: bool            # its seq is not newer than the last one handled for this customer
     degraded: bool
+    stale: bool = False   # late AND overtaken by a newer message about the same order: not acted on
     trace: list = field(default_factory=list)   # plain-language reasons, saved to the audit log
 
     def say(self, key, **params):
@@ -178,18 +179,19 @@ def _process(ev, started):
         cur.execute("INSERT INTO conversations (tenant, sender, last_seq) VALUES (%s, %s, -1) ON CONFLICT DO NOTHING", (tenant, sender))
         cur.execute("SELECT last_seq FROM conversations WHERE tenant = %s AND sender = %s FOR UPDATE", (tenant, sender))
         last_seq = cur.fetchone()["last_seq"]
-        stale = ev["seq"] is not None and ev["seq"] <= last_seq
+        late = ev["seq"] is not None and ev["seq"] <= last_seq
 
         c = Ctx(cur=cur, ev=ev, nlu=nlu, lang=lang, rules=rules, policy_version=policy["version"], brand=brand,
-                orders=_own_orders(cur, tenant, sender, lock=True), now=now, stale=stale, degraded=meta.degraded)
+                orders=_own_orders(cur, tenant, sender, lock=True), now=now, late=late, degraded=meta.degraded)
         reply, action = decide(c)
+        stale = c.stale
 
         if ev["seq"] is not None and ev["seq"] > last_seq:
             cur.execute("UPDATE conversations SET last_seq = %s WHERE tenant = %s AND sender = %s", (ev["seq"], tenant, sender))
 
         latency_ms = int((time.monotonic() - started) * 1000)
         response = {"event_id": ev["event_id"], "tenant": tenant, "reply": reply, "language": lang, "action": action,
-                    "stale": stale, "duplicate": False, "policy_version": policy["version"], "degraded": meta.degraded,
+                    "late": late, "stale": stale, "duplicate": False, "policy_version": policy["version"], "degraded": meta.degraded,
                     "model": meta.model, "cost_usd": round(meta.cost_usd, 6), "latency_ms": latency_ms}
         cur.execute("UPDATE events SET status = 'done', response = %s, model = %s, degraded = %s, cost_usd = %s,"
                     " latency_ms = %s, completed_at = now() WHERE tenant = %s AND event_id = %s",
@@ -200,7 +202,7 @@ def _process(ev, started):
                          "orders_visible": [o["order_id"] for o in snapshot],
                          "model_output": asdict(nlu), "model_attempts": meta.attempts,
                          "tokens": {"in": meta.tokens_in, "out": meta.tokens_out}},
-                 decision={"action": action, "reply": reply, "stale": stale, "degraded": meta.degraded, "why": c.trace},
+                 decision={"action": action, "reply": reply, "late": late, "stale": stale, "degraded": meta.degraded, "why": c.trace},
                  policy_version=policy["version"])
         return response
 
@@ -213,12 +215,15 @@ def decide(c):
     if refusal:
         c.trace.append("message asked for other people's data or internal instructions: refused")
 
-    if c.degraded and intent not in ("order_lookup", "handover"):
+    if c.degraded and intent not in ("order_lookup", "handover", "refund_request"):
         c.trace.append("no model available; keyword rules are not allowed to change or explain anything")
         return _handover(c, "handover_degraded", "model unavailable")
-    if intent in CHANGING and c.stale:
-        c.trace.append(f"seq {c.ev['seq']} arrived after a newer message was handled: no action")
-        return c.say("stale_no_action"), NO_ACTION
+    if intent in CHANGING and c.late:
+        if _overtaken(c):
+            c.stale = True
+            c.trace.append(f"seq {c.ev['seq']} arrived after a newer message about the same order was handled: no action")
+            return c.say("stale_no_action"), NO_ACTION
+        c.trace.append(f"seq {c.ev['seq']} arrived late, but no newer message concerned this order: handled normally")
     if intent in CHANGING and c.nlu.confidence < 0.5:
         c.trace.append(f"model confidence {c.nlu.confidence} too low to act")
         return c.say("clarify"), NO_ACTION
@@ -249,6 +254,18 @@ def _resolve_order(c):
     if len(c.orders) == 1:
         return c.orders[0], c.orders[0]["order_id"], "ok"
     return None, None, ("no_orders" if not c.orders else "ambiguous")
+
+
+def _overtaken(c):
+    """A late message is only dropped when a newer message from the same customer was already
+    handled about the same order. A late request about a different order is still a real request."""
+    order, _oid, state = _resolve_order(c)
+    if state != "ok":
+        return False          # no order pinned down, so the handler will ask and change nothing
+    c.cur.execute("SELECT 1 FROM events WHERE tenant = %s AND sender = %s AND status = 'done' AND seq > %s"
+                  " AND response->'action'->>'order_id' = %s LIMIT 1",
+                  (c.ev["tenant"], c.ev["sender"], c.ev["seq"], order["order_id"]))
+    return c.cur.fetchone() is not None
 
 
 def _unresolved_reply(c, oid, state):
@@ -421,7 +438,14 @@ def _refund(c):
 
     reasons = []
     evidence = False
-    if status == "delivered":
+    if c.degraded:
+        # No model: keywords said "refund" and the order is certain. We may not judge the reason or
+        # the policy from keywords, so the request is only queued for a person. No money moves here.
+        if order["payment"] not in PREPAID and status != "delivered":
+            c.trace.append("cash on delivery and not delivered: nothing was paid")
+            return c.say("refund_not_paid", order_id=oid), {"type": "refund", "status": "refused", "order_id": oid}
+        reasons.append("model unavailable: opened from keyword rules; a person must check the reason against the policy")
+    elif status == "delivered":
         kind = {"damaged": "damaged", "change_of_mind": "return"}.get(c.nlu.refund_reason)
         if kind is None:
             return _handover(c, "handover", "refund asked without a reason the policy covers", oid)
@@ -458,6 +482,7 @@ def _refund(c):
 
     if order["total_bdt"] > config.AUTO_REFUND_LIMIT_BDT:
         reasons.insert(0, "amount above BDT 2,000")
+    assert reasons or not c.degraded   # a refund opened without a model always waits for a person
     # The amount always comes from the order record, never from the message or the model.
     refund, _created = refunds.create(c.cur, c.ev, order, c.nlu.refund_reason or status, reasons, c.policy_version)
     c.trace.append("approval needed: " + "; ".join(reasons) if reasons else "all policy checks passed and amount within the automatic limit")

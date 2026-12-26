@@ -26,6 +26,9 @@ GEMINI_API_KEY = _env("GEMINI_API_KEY")
 GEMINI_BASE = _env("GEMINI_BASE", "https://generativelanguage.googleapis.com/v1beta")
 # Tried in order. After the last one fails we fall back to keyword rules.
 LLM_MODELS = [m.strip() for m in _env("LLM_MODELS", "gemini-3.5-flash-lite,gemini-3.1-flash-lite").split(",") if m.strip()]
+# Optional second provider (any OpenAI-compatible API). Add "second:<model name>" to LLM_MODELS to use it.
+SECOND_PROVIDER_BASE = _env("SECOND_PROVIDER_BASE").rstrip("/")
+SECOND_PROVIDER_KEY = _env("SECOND_PROVIDER_KEY")
 LLM_CALL_TIMEOUT_S = float(_env("LLM_CALL_TIMEOUT_S", "8"))
 LLM_TOTAL_BUDGET_S = float(_env("LLM_TOTAL_BUDGET_S", "14"))
 # USD per 1M tokens, "model=in/out". Used only to report cost.

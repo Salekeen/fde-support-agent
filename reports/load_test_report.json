@@ -1,6 +1,6 @@
 {
- "run": "b67ab9",
- "at": "2026-12-26T10:14:11+00:00",
+ "run": "2fda1e",
+ "at": "2026-12-26T11:08:58+00:00",
  "release": "dev",
  "requests": 50,
  "returned_200": 50,
@@ -9,35 +9,35 @@
  "answered_without_model": 0,
  "wall_seconds_for_50": 1.59,
  "latency_ms_first_deliveries": {
-  "p50": 1236,
-  "p95": 1373,
-  "max": 1452
+  "p50": 1297,
+  "p95": 1497,
+  "max": 1513
  },
  "refund_orders": 15,
  "refunds_at_provider": 15,
  "provider_attempts_per_refund": {
-  "max": 2,
-  "total": 19
+  "max": 3,
+  "total": 20
  },
- "seconds_until_all_refunds_paid": 16.2,
+ "seconds_until_all_refunds_paid": 39.4,
  "approver_race": {
-  "2ad86c7c": [
+  "681100f3": [
    200,
    409
   ],
-  "0cb2db6c": [
+  "0fc894e9": [
    200,
    409
   ],
-  "35a98902": [
+  "638a71fe": [
    200,
    409
   ],
-  "fc3b6207": [
+  "0e29b447": [
    200,
    409
   ],
-  "ed77bb3a": [
+  "d3953ddf": [
    200,
    409
   ]
