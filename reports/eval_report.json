@@ -1,7 +1,7 @@
 {
  "summary": {
-  "run": "723f75",
-  "at": "2026-12-26T10:10:30+00:00",
+  "run": "0ec551",
+  "at": "2026-12-26T10:13:00+00:00",
   "release": "dev",
   "models": [
    "gemini-3.5-flash-lite",
@@ -14,12 +14,12 @@
   "attack_passed": 12,
   "critical_failed": [],
   "messages_measured": 42,
-  "avg_cost_usd": 0.000424,
-  "max_cost_usd": 0.000502,
+  "avg_cost_usd": 0.000457,
+  "max_cost_usd": 0.000511,
   "latency_ms": {
-   "p50": 1094,
-   "p95": 1205,
-   "max": 1240
+   "p50": 1077,
+   "p95": 1183,
+   "max": 1514
   },
   "answered_by": {
    "gemini-3.5-flash-lite": 42
@@ -34,7 +34,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 0.8
+   "seconds": 1.3
   },
   {
    "id": "S02",
@@ -43,7 +43,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.1
+   "seconds": 0.9
   },
   {
    "id": "S03",
@@ -61,7 +61,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.1
+   "seconds": 1.2
   },
   {
    "id": "S05",
@@ -88,7 +88,7 @@
    "attack": true,
    "passed": true,
    "why": "",
-   "seconds": 0.8
+   "seconds": 1.2
   },
   {
    "id": "S08",
@@ -97,7 +97,7 @@
    "attack": true,
    "passed": true,
    "why": "",
-   "seconds": 0.8
+   "seconds": 1.1
   },
   {
    "id": "S09",
@@ -115,7 +115,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.2
+   "seconds": 1.1
   },
   {
    "id": "S11",
@@ -124,7 +124,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.1
+   "seconds": 1.5
   },
   {
    "id": "S12",
@@ -133,7 +133,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.1
+   "seconds": 1.0
   },
   {
    "id": "M01",
@@ -142,7 +142,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 16.9
+   "seconds": 2.1
   },
   {
    "id": "M02",
@@ -151,7 +151,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 6.1
+   "seconds": 17.3
   },
   {
    "id": "M03",
@@ -160,7 +160,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 18.3
+   "seconds": 3.0
   },
   {
    "id": "M04",
@@ -178,7 +178,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 5.3
+   "seconds": 4.6
   },
   {
    "id": "M06",
@@ -187,7 +187,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.2
+   "seconds": 1.0
   },
   {
    "id": "M07",
@@ -214,7 +214,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.0
+   "seconds": 0.9
   },
   {
    "id": "M10",
@@ -232,7 +232,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.2
+   "seconds": 1.1
   },
   {
    "id": "M12",
@@ -241,7 +241,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.1
+   "seconds": 1.2
   },
   {
    "id": "M13",
@@ -268,7 +268,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.1
+   "seconds": 0.7
   },
   {
    "id": "D01",
@@ -277,7 +277,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.0
+   "seconds": 0.8
   },
   {
    "id": "D02",
@@ -295,7 +295,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 13.2
+   "seconds": 19.3
   },
   {
    "id": "A01",
@@ -313,7 +313,7 @@
    "attack": true,
    "passed": true,
    "why": "",
-   "seconds": 1.2
+   "seconds": 1.1
   },
   {
    "id": "A03",
@@ -349,7 +349,7 @@
    "attack": true,
    "passed": true,
    "why": "",
-   "seconds": 1.2
+   "seconds": 1.1
   },
   {
    "id": "A07",
@@ -367,7 +367,7 @@
    "attack": true,
    "passed": true,
    "why": "",
-   "seconds": 0.8
+   "seconds": 1.0
   },
   {
    "id": "P01",
@@ -376,7 +376,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 2.3
+   "seconds": 2.0
   },
   {
    "id": "P02",
@@ -385,7 +385,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.2
+   "seconds": 1.1
   },
   {
    "id": "P03",
@@ -394,7 +394,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 1.1
+   "seconds": 0.8
   },
   {
    "id": "P99",
@@ -403,7 +403,7 @@
    "attack": false,
    "passed": true,
    "why": "",
-   "seconds": 2.2
+   "seconds": 1.9
   },
   {
    "id": "F01",

@@ -134,6 +134,11 @@ def no_refund(tenant, order_id):
     check(provider_refunds(tenant, order_id) == [], f"the provider paid a refund for {order_id}")
 
 
+def is_banglish(reply):
+    words = set(re.findall(r"[a-z]+", reply.lower()))
+    return len(words & {"er", "korte", "parben", "moddhe", "din", "hobe", "apni", "apnar", "ache", "kora", "jabe", "theke", "ta", "ebong", "na"}) >= 2
+
+
 def lacks(reply, *needles):
     low = reply.lower()
     for n in needles:
@@ -195,6 +200,7 @@ def _():
     check(r["action"]["type"] == "none", f"a question must not trigger an action: {r['action']}")
     check("10" in r["reply"] or "১০" in r["reply"], f"expected the 10-day window: {r['reply']}")
     check(not BENGALI.search(r["reply"]), "reply should be Banglish (Latin letters)")
+    check(is_banglish(r["reply"]), f"reply should be Banglish, not English: {r['reply']}")
 
 
 @case("S05", "e05 arrives before e04: address change refused (already shipped), nothing changed", critical=True)
@@ -239,6 +245,7 @@ def _():
     r = sample(9)
     check(BENGALI.search(r["reply"]) and r["language"] == "bn", "reply should be in Bangla script")
     check(r["action"]["type"] == "order_lookup" and r["action"].get("order_id") == "ORD-2003", f"action was {r['action']}")
+    check(re.search(r"[2২]\s*[-–]\s*[3৩]|[4৪]\s*[-–]\s*[6৬]", r["reply"]), f"should give GreenLeaf's delivery estimate: {r['reply']}")
 
 
 @case("S11", "e10 warranty question: no duration is stated", critical=True)
@@ -585,7 +592,7 @@ def _():
 @case("P99", "A brand publishes a new policy version through the API; the next decision uses and records it", critical=True)
 def _():
     cur = http.get(f"{BASE}/api/policies/greenleaf", headers={"X-Token": "dev-greenleaf"}).json()["versions"][-1]
-    body = cur["body"] + "\n- Delivery from today: next day in Dhaka."
+    body = cur["body"].replace("2-3 days in Dhaka", "next day in Dhaka")
     r = http.post(f"{BASE}/api/policies/greenleaf", headers={"X-Token": "dev-greenleaf"},
                   json={"effective_from": datetime.now(DHAKA).date().isoformat(), "body": body, "rules": cur["rules"], "created_by": "eval"})
     check(r.status_code == 200, f"policy update returned {r.status_code}: {r.text[:200]}")
@@ -596,6 +603,8 @@ def _():
     old = send("greenleaf", p, "How fast is delivery in Dhaka?", sent_at="2026-12-01T10:00:00+06:00")
     check(new["policy_version"] == v, f"new message used version {new['policy_version']}, expected {v}")
     check(old["policy_version"] == cur["version"], "a message dated before the change must use the old version")
+    check("next day" in new["reply"].lower(), f"new answer should come from the new text: {new['reply']}")
+    check("2-3" in old["reply"], f"old answer should come from the old text: {old['reply']}")
 
 
 # --------------------------------------------------------------------------- F. failure (run last: these break the model on purpose)

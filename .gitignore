@@ -9,3 +9,4 @@ __pycache__/
 !example.tfvars
 *.pem
 .DS_Store
+reports/.kill_state.json

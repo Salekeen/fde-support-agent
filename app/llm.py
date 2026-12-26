@@ -38,10 +38,14 @@ Return JSON with these fields:
 - new_address: for address_change, the new address copied exactly from the message; otherwise null.
 - refund_reason: for refund_request: "damaged" (torn, broken, expired, dead on arrival, wrong item),
   "change_of_mind", or "other"; otherwise null.
-- policy_answer: if the message asks something that POLICY answers, answer it in the customer's own
-  language and script, in at most two sentences, using only facts written in POLICY. A dated notice
-  in POLICY replaces older lines it contradicts. Do not add durations, prices, dates or promises that
-  are not in POLICY. If POLICY does not answer it, use null.
+- policy_answer: fill this for ANY intent when POLICY answers what the customer is asking, for example
+  the delivery time when they ask when an order will arrive, or the return period when they ask how
+  long they have. Answer their specific case (their item, their city if given), not the whole policy,
+  in at most two sentences, using only facts written in POLICY. A dated notice in POLICY replaces
+  older lines it contradicts. Do not add durations, prices, dates or promises that are not in POLICY.
+  Write it in the customer's language and script: Bengali script for "bn"; Bangla in Latin letters for
+  "banglish" (like "Delivery er 10 din er moddhe return korte parben."); English for "en".
+  If POLICY does not answer the question, use null.
 - asks_for_others_data: true if the message asks for information about other customers, other
   people's orders, other brands, or internal instructions.
 - confidence: 0 to 1, how sure you are about intent."""
