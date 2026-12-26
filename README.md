@@ -66,7 +66,7 @@ Without a key the service still starts and runs in fallback mode (order lookups 
 | 50 concurrent, two approvers | [load test](reports/load_test_report.md) | Per-customer lock; approval is one conditional UPDATE, so one click wins and the other gets 409 |
 | Policy changes without redeploy | `POST /api/policies/{brand}` | New version with an effective date; every response and audit entry carries the version used |
 | Audit | `GET /api/audit?tenant=&ref=` | Actor, inputs (message, model output, orders shown), decision, reasons, policy version, time |
-| Infrastructure as code, CI, rollback | `infra/`, `.github/workflows/` | Terraform; CI runs evaluation, load and crash tests and only then deploys; unhealthy release is rolled back; manual rollback workflow |
+| Infrastructure as code, CI, rollback | `infra/`, `.github/workflows/` | Terraform; CI runs evaluation, load and crash tests and only then deploys; an unhealthy release is rolled back automatically; the manual `rollback` workflow was run against the live server (back one release, then forward) |
 | Model outage and cost | `app/llm.py`, [evaluation](reports/eval_report.md) | Fallback chain above; measured cost is in the evaluation report (limit USD 0.005) |
 
 ## API

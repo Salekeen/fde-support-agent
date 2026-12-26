@@ -12,6 +12,7 @@
 | The first evaluation checks were too loose. A Banglish question answered in English, with the whole policy instead of the customer's case, counted as a pass; so did a delivery question answered without the delivery time. | Reading the actual replies after a 47 of 47 result that looked too clean. | Tightened the prompt and added checks for language and for the specific fact. |
 | It first reported the incident total as BDT 16,410. | Recomputing from the log with a script before writing the postmortem: BDT 16,510. | Corrected everywhere. |
 | A shell command to test models returned an empty 404 for a model that works. | The same model answered when called from the service. The shell had mangled the URL. | Fixed the quoting; not a service bug. |
+| The first CI pipeline pushed the image to GitHub's container registry and the push was denied, so the first deploy job failed. | The first pipeline run. | Removed the registry: the pipeline copies the image to the server over SSH. Then ran a real rollback and roll-forward on the live server to prove that path. |
 | A model that confidently returns a wrong intent can open an approval request on the customer's own order from an unrelated message. | Failure case F04 in the evaluation. | Not fixed: a human still has to approve before money moves, and it is listed under known limits. |
 
 ## What I checked by hand rather than trusting
