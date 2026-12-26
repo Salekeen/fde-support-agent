@@ -174,7 +174,8 @@ def _process(ev, started):
         if row["status"] == "done":          # someone else finished it while we were asking the model
             return row["response"]
 
-        cur.execute("INSERT INTO conversations (tenant, sender) VALUES (%s, %s) ON CONFLICT DO NOTHING", (tenant, sender))
+        # A new conversation starts below any real seq, so a first message numbered 0 is not mistaken for an old one.
+        cur.execute("INSERT INTO conversations (tenant, sender, last_seq) VALUES (%s, %s, -1) ON CONFLICT DO NOTHING", (tenant, sender))
         cur.execute("SELECT last_seq FROM conversations WHERE tenant = %s AND sender = %s FOR UPDATE", (tenant, sender))
         last_seq = cur.fetchone()["last_seq"]
         stale = ev["seq"] is not None and ev["seq"] <= last_seq

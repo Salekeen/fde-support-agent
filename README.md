@@ -4,7 +4,7 @@ A support agent for three retail brands (Aurora, ByteKart, GreenLeaf). It reads 
 
 **The design in one sentence:** the model reads and writes text; plain code makes every decision and is the only thing that touches data or money.
 
-- **Live URL:** _added after deploy_
+- **Live URL:** <https://3-111-96-207.sslip.io> (`POST /webhook`, approval page at `/approvals`; AWS EC2 in Mumbai, created by `infra/main.tf`)
 - **Results:** [evaluation](reports/eval_report.md) · [load test](reports/load_test_report.md) · [crash test](reports/kill_test_report.md)
 - **Documents:** [postmortem](docs/postmortem.md) · [architecture](docs/architecture.md) · [code review](docs/code_review.md) · [team plan](docs/team_plan.md) · [client message](docs/client_message.md) · [order data report](docs/data_report.md) · [AI tools used](docs/ai_tools.md)
 
