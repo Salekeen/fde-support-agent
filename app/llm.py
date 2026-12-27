@@ -96,6 +96,24 @@ _breaker_lock = threading.Lock()
 _breaker = {}             # model -> {"fails": n, "open_until": t}
 
 
+_budget_lock = threading.Lock()
+_budget = {"day": None, "calls": 0}
+
+
+def _budget_allows():
+    """Count one model call against today's cap. False once the cap is reached."""
+    if not config.LLM_DAILY_CALL_CAP:
+        return True
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    with _budget_lock:
+        if _budget["day"] != today:
+            _budget["day"], _budget["calls"] = today, 0
+        if _budget["calls"] >= config.LLM_DAILY_CALL_CAP:
+            return False
+        _budget["calls"] += 1
+        return True
+
+
 def _breaker_open(model):
     with _breaker_lock:
         return _breaker.get(model, {}).get("open_until", 0) > time.monotonic()
@@ -234,6 +252,9 @@ def understand(text, policy_body, brand, orders):
         if _breaker_open(model):
             meta.attempts.append({"model": model, "error": "skipped: circuit open after repeated failures"})
             continue
+        if not _budget_allows():
+            meta.attempts.append({"model": model, "error": "skipped: daily model-call cap reached"})
+            break
         t0 = time.monotonic()
         try:
             raw, tin, tout = _call_model(model, system, user, min(config.LLM_CALL_TIMEOUT_S, left), position)

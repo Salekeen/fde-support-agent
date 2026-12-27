@@ -34,6 +34,8 @@ LLM_TOTAL_BUDGET_S = float(_env("LLM_TOTAL_BUDGET_S", "14"))
 # USD per 1M tokens, "model=in/out". Used only to report cost.
 LLM_PRICES = {k: tuple(float(x) for x in v.split("/")) for k, v in _pairs(_env("LLM_PRICES", "gemini-3.5-flash-lite=0.30/2.50,gemini-3.1-flash-lite=0.25/1.50")).items()}
 LLM_DEFAULT_PRICE = tuple(float(x) for x in _env("LLM_DEFAULT_PRICE", "0.75/3.75").split("/"))
+# Spend guard for a public URL: after this many model calls in one UTC day, fall back to rules. 0 = no cap.
+LLM_DAILY_CALL_CAP = int(_env("LLM_DAILY_CALL_CAP", "0"))
 BREAKER_FAILS = int(_env("BREAKER_FAILS", "3"))      # consecutive failures before we stop trying a model
 BREAKER_COOLDOWN_S = float(_env("BREAKER_COOLDOWN_S", "30"))
 
