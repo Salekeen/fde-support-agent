@@ -104,7 +104,7 @@ The first three run as failing tests in every evaluation (cases K01 to K03) and 
 - Policy is kept twice (text and rules) and can drift.
 - Photo evidence is asked for but not checked; a human does that.
 - A rejected refund cannot be reopened without a database change.
-- The webhook has no rate limit per sender. A daily cap on model calls (`LLM_DAILY_CALL_CAP`, set to 10,000 on the live server) bounds the model bill; past it the service answers in fallback mode.
+- The webhook has no rate limit per sender. A daily cap on model calls (`LLM_DAILY_CALL_CAP`, set to 2,000 on the live server) bounds the model bill; past it the service answers in fallback mode.
 - Both models are Google's. In a full Google outage only lookups, handovers and queued refund requests work.
 - One instance, database on the same disk, no backups; Terraform state is kept on the deployer's machine. See the architecture document for what replaces this.
 - The mock payment provider keeps its records in memory, so restarting it forgets past refunds. Our own records do not depend on it.
